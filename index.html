@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Campus Master - Full & Clean</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+    <script src="https://unpkg.com/aframe-look-at-component@0.8.0/dist/aframe-look-at-component.min.js"></script>
+
+    <style>
+        body { margin: 0; overflow: hidden; font-family: sans-serif; user-select: none; }
+        
+        /* CLEAN ACTION OVERLAY */
+        #action-zone {
+            position: fixed; bottom: 20px; right: 20px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+
+        .btn {
+            background: rgba(0, 0, 0, 0.8); color: white; border: 2px solid #4CC3D9;
+            border-radius: 50px; padding: 15px 25px; font-weight: bold; cursor: pointer;
+            text-align: center; min-width: 100px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .btn:active { background: #4CC3D9; color: black; }
+
+        /* MINIMAP */
+        #minimap-container {
+            position: fixed; top: 15px; right: 15px; width: 180px; height: 180px;
+            background: rgba(0, 0, 0, 0.9); border: 3px solid #4CC3D9; border-radius: 50%;
+            overflow: hidden; z-index: 1000;
+        }
+        #minimap { width: 100%; height: 100%; }
+
+        #instructions {
+            position: fixed; top: 15px; left: 15px; background: rgba(0,0,0,0.7);
+            color: white; padding: 15px; border-radius: 10px; font-size: 13px; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="instructions">
+    <b>DESKTOP:</b> WASD to Move<br>
+    <b>MOBILE:</b> Tap & Drag to Look<br>
+    <b>FLIGHT:</b> Press P / Use Button
+</div>
+
+<div id="action-zone">
+    <div class="btn" onclick="toggleFly()" id="fly-status">FLY: OFF</div>
+    <div class="btn" onclick="toggleSprint()" id="sprint-status">WALK</div>
+    <div class="btn" onmousedown="moveVert(2)" ontouchstart="moveVert(2)">UP</div>
+    <div class="btn" onmousedown="moveVert(-2)" ontouchstart="moveVert(-2)">DOWN</div>
+</div>
+
+<div id="minimap-container">
+    <canvas id="minimap" width="180" height="180"></canvas>
+</div>
+
+<a-scene fog="type: exponential; color: #bed6f7; density: 0.0005">
+    <a-assets>
+        <a-mixin id="label" look-at="#player-cam" align="center" color="#000" scale="6 6 6"></a-mixin>
+        <a-mixin id="road" material="color: #333" geometry="primitive: plane"></a-mixin>
+    </a-assets>
+
+    <a-entity id="rig" position="-180 1.6 -200" movement-controls="speed:0.8; fly:false">
+        <a-camera id="player-cam" look-controls="pointerLockEnabled: false"></a-camera>
+    </a-entity>
+
+    <a-sky color="#bed6f7"></a-sky>
+    <a-light type="ambient" intensity="0.8"></a-light>
+    <a-light type="directional" position="10 50 10" intensity="0.6"></a-light>
+    <a-plane rotation="-90 0 0" width="3000" height="3000" color="#567d46"></a-plane>
+
+    <a-entity position="0 0.02 0">
+        <a-entity mixin="road" rotation="-90 0 0" scale="10 700 1" position="-180 0 0" class="road-obj"></a-entity>
+        <a-entity mixin="road" rotation="-90 0 0" scale="700 10 1" position="0 0 -180" class="road-obj"></a-entity>
+        <a-entity mixin="road" rotation="-90 0 0" scale="700 10 1" position="0 0 160" class="road-obj"></a-entity>
+    </a-entity>
+
+    <a-box position="-180 6 -240" width="25" height="12" depth="12" color="#ff9eb5" class="map-obj" data-label="GATE"></a-box>
+
+    <a-box position="-130 10 0" width="60" height="20" depth="160" color="#7CFC00" class="map-obj" data-label="A-BLK"></a-box>
+    <a-text value="A BLOCK" position="-130 25 0" mixin="label" scale="12 12 12"></a-text>
+
+    <a-box position="30 1 -100" width="100" height="2" depth="80" color="#999" class="map-obj" data-label="CRICKET"></a-box>
+    <a-text value="CRICKET GROUND" position="30 8 -100" mixin="label"></a-text>
+
+    <a-box position="-40 5 30" width="30" height="10" depth="20" color="#5dade2" class="map-obj" data-label="WH"></a-box>
+    <a-text value="WAREHOUSE" position="-40 12 30" mixin="label"></a-text>
+
+    <a-box position="-40 3 -40" width="10" height="6" depth="10" color="#5dade2" class="map-obj" data-label="CANTEEN"></a-box>
+    <a-box position="250 3 -100" width="10" height="6" depth="10" color="#5dade2" class="map-obj" data-label="CANTEEN"></a-box>
+    <a-box position="10 3 100" width="10" height="6" depth="10" color="#5dade2" class="map-obj" data-label="CANTEEN"></a-box>
+
+    <a-box position="200 10 0" width="180" height="20" depth="120" color="#ff7043" class="map-obj" data-label="C-BLK"></a-box>
+    <a-text value="C BLOCK" position="200 30 0" mixin="label" scale="15 15 15"></a-text>
+
+    <a-box position="-70 7 240" width="90" height="15" depth="60" color="#f1c40f" class="map-obj" data-label="B-BLK"></a-box>
+    <a-text value="B BLOCK" position="-70 18 240" mixin="label"></a-text>
+
+    <a-box position="50 12 240" width="60" height="25" depth="60" color="#ffcc99" class="map-obj" data-label="GIRLS"></a-box>
+    <a-text value="GIRLS HOSTEL" position="50 30 240" mixin="label"></a-text>
+
+    <a-box position="160 1 240" width="80" height="1.5" depth="60" color="#ff8c00" class="map-obj" data-label="GARDEN"></a-box>
+    <a-text value="GARDEN" position="160 8 240" mixin="label"></a-text>
+
+    <a-box position="150 1 120" width="200" height="1.5" depth="30" color="#999" class="map-obj" data-label="PARKING"></a-box>
+
+    <a-box position="350 1 120" width="100" height="1.5" depth="80" color="#7CFC00" class="map-obj" data-label="TURF"></a-box>
+    <a-text value="TURF" position="350 8 120" mixin="label"></a-text>
+
+</a-scene>
+
+<script>
+    const rig = document.querySelector("#rig"), cam = document.querySelector("#player-cam");
+    let fly = false, sprinting = false;
+
+    function toggleFly() { fly = !fly; updateSpeed(); document.getElementById("fly-status").innerText = "Fly: " + (fly ? "On" : "Off"); }
+    function toggleSprint() { sprinting = !sprinting; updateSpeed(); document.getElementById("sprint-status").innerText = sprinting ? "Sprint" : "Walk"; }
+    function updateSpeed() { rig.setAttribute("movement-controls", `speed:${sprinting ? 2.5 : 0.8}; fly:${fly}`); }
+    function moveVert(amt) { if(fly) rig.object3D.position.y += amt; }
+
+    const canvas = document.getElementById('minimap'), ctx = canvas.getContext('2d');
+    function draw() {
+        ctx.clearRect(0,0,180,180);
+        const cx = 90, cy = 90, zoom = 0.3;
+        const pPos = rig.object3D.position, pRot = cam.object3D.rotation.y;
+
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(pRot);
+        document.querySelectorAll('.road-obj').forEach(r => {
+            const pos = r.object3D.position, w = r.getAttribute('scale').x*zoom, h = r.getAttribute('scale').y*zoom;
+            ctx.fillStyle = "#333"; ctx.fillRect((pos.x-pPos.x)*zoom-w/2, (pos.z-pPos.z)*zoom-h/2, w, h);
+        });
+        document.querySelectorAll('.map-obj').forEach(o => {
+            const pos = o.object3D.position, w = o.getAttribute('width')*zoom, d = o.getAttribute('depth')*zoom;
+            ctx.fillStyle = o.getAttribute('color'); ctx.fillRect((pos.x-pPos.x)*zoom-w/2, (pos.z-pPos.z)*zoom-d/2, w, d);
+        });
+        ctx.restore();
+        ctx.fillStyle = "#4CC3D9"; ctx.beginPath(); ctx.moveTo(cx, cy-10); ctx.lineTo(cx+6, cy+6); ctx.lineTo(cx-6, cy+6); ctx.fill();
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+</body>
+</html>
